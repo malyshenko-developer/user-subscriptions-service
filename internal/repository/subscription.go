@@ -14,7 +14,7 @@ type SubscriptionRepository interface {
 	GetByUserID(ctx context.Context, userID string) ([]models.Subscription, error)
 	Update(ctx context.Context, sub *models.Subscription) error
 	Delete(ctx context.Context, id uuid.UUID) error
-	SumByPeriod(ctx context.Context, userID, startDate, endDate string) (int, error)
+	SumByPeriod(ctx context.Context, userID, serviceName, startDate, endDate string) (int, error)
 }
 
 type subscriptionRepository struct {
@@ -75,13 +75,18 @@ func (sr *subscriptionRepository) Delete(ctx context.Context, id uuid.UUID) erro
 	return sr.db.WithContext(ctx).Delete(&existing).Error
 }
 
-func (sr *subscriptionRepository) SumByPeriod(ctx context.Context, userID, startDate, endDate string) (int, error) {
+func (sr *subscriptionRepository) SumByPeriod(ctx context.Context, userID, serviceName, startDate, endDate string) (int, error) {
 	var total int64
+
 	query := sr.db.WithContext(ctx).
 		Model(&models.Subscription{}).
 		Where("user_id = ?", userID).
 		Where("start_date >= ?", startDate).
 		Select("COALESCE(SUM(price), 0)")
+
+	if serviceName != "" {
+		query = query.Where("service_name = ?", serviceName)
+	}
 
 	if endDate != "" {
 		query = query.Where("start_date <= ?", endDate)

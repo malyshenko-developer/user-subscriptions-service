@@ -207,6 +207,7 @@ func (h *Handler) DeleteSubscription(c *gin.Context) {
 // @Router /subscriptions/sum [get]
 func (h *Handler) SumByPeriod(c *gin.Context) {
 	userID := c.Query("user_id")
+	serviceName := c.Query("service_name")
 	startDate := c.Query("start_date")
 	endDate := c.Query("end_date")
 
@@ -225,7 +226,7 @@ func (h *Handler) SumByPeriod(c *gin.Context) {
 		return
 	}
 
-	sum, err := h.repo.SumByPeriod(c.Request.Context(), userID, startDate, endDate)
+	sum, err := h.repo.SumByPeriod(c.Request.Context(), userID, serviceName, startDate, endDate)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
