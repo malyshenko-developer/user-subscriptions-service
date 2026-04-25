@@ -4,10 +4,14 @@ import (
 	"log"
 	"net/http"
 	"user-subscriptions-service/internal/config"
+	"user-subscriptions-service/internal/handlers"
 	"user-subscriptions-service/internal/logger"
+	"user-subscriptions-service/internal/repository"
 
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
+	"gorm.io/driver/postgres"
+	"gorm.io/gorm"
 )
 
 func main() {
@@ -24,15 +28,34 @@ func main() {
 		zap.String("port", cfg.Port),
 	)
 
-	router := gin.Default()
-	router.GET("/health", func(c *gin.Context) {
-		c.JSON(http.StatusOK, gin.H{
-			"status": "OK",
-		})
-	})
-
-	logg.Info("http server starting", zap.String("addr", ":"+cfg.Port))
-	if err := router.Run(":" + cfg.Port); err != nil {
-		log.Fatal(err)
+	db, err := gorm.Open(postgres.Open(cfg.DBUrl), &gorm.Config{})
+	if err != nil {
+		logg.Fatal("GORM connect failed", zap.Error(err))
 	}
+	logg.Info("GORM connected")
+
+	repo := repository.NewSubscriptionRepository(db)
+	h := handlers.NewHandler(repo)
+
+	router := gin.Default()
+	router.GET("/health", healthHandler)
+
+	api := router.Group("/api/v1")
+	{
+		api.POST("/subscriptions", h.CreateSubscription)
+		api.GET("/subscriptions", h.GetSubscriptions)
+		api.GET("/subscriptions/sum", h.SumByPeriod)
+	}
+
+	logg.Info("starting", zap.String("port", cfg.Port))
+	if err := router.Run(":" + cfg.Port); err != nil {
+		logg.Fatal("router failed", zap.Error(err))
+	}
+}
+
+func healthHandler(c *gin.Context) {
+	c.JSON(http.StatusOK, gin.H{
+		"status":  "OK",
+		"version": "0.1.0",
+	})
 }
