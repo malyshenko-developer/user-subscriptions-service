@@ -7,6 +7,7 @@ import (
 	"user-subscriptions-service/internal/config"
 	"user-subscriptions-service/internal/handlers"
 	"user-subscriptions-service/internal/logger"
+	"user-subscriptions-service/internal/middleware"
 	"user-subscriptions-service/internal/repository"
 
 	"github.com/gin-gonic/gin"
@@ -46,7 +47,10 @@ func main() {
 
 	docs.SwaggerInfo.BasePath = "/api/v1"
 
-	router := gin.Default()
+	router := gin.New()
+	router.Use(gin.Recovery())
+	router.Use(middleware.RequestLogger(logg))
+
 	router.GET("/health", healthHandler)
 	router.GET("/swagger/*any", ginSwagger.WrapHandler(swaggerFiles.Handler))
 
