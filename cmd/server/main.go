@@ -45,6 +45,9 @@ func main() {
 		api.POST("/subscriptions", h.CreateSubscription)
 		api.GET("/subscriptions", h.GetSubscriptions)
 		api.GET("/subscriptions/sum", h.SumByPeriod)
+		api.GET("/subscriptions/:id", h.GetSubscriptionByID)
+		api.PUT("/subscriptions/:id", h.UpdateSubscription)
+		api.DELETE("/subscriptions/:id", h.DeleteSubscription)
 	}
 
 	logg.Info("starting", zap.String("port", cfg.Port))

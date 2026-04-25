@@ -14,6 +14,18 @@ type CreateSubscriptionRequest struct {
 	EndDate     *string `json:"end_date,omitempty"`
 }
 
+type SubscriptionIDParams struct {
+	ID string `uri:"id" binding:"required,uuid"`
+}
+
+type UpdateSubscriptionRequest struct {
+	ServiceName string  `json:"service_name" binding:"required"`
+	Price       int     `json:"price" binding:"required,min=1"`
+	UserID      string  `json:"user_id" binding:"required,uuid"`
+	StartDate   string  `json:"start_date" binding:"required,len=7"`
+	EndDate     *string `json:"end_date,omitempty"`
+}
+
 func (r CreateSubscriptionRequest) toModel() *models.Subscription {
 	id := uuid.New()
 	sub := &models.Subscription{
