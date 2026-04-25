@@ -26,6 +26,14 @@ type UpdateSubscriptionRequest struct {
 	EndDate     *string `json:"end_date,omitempty"`
 }
 
+type ErrorResponse struct {
+	Error string `json:"error"`
+}
+
+type SumResponse struct {
+	Total int `json:"total"`
+}
+
 func (r CreateSubscriptionRequest) toModel() *models.Subscription {
 	id := uuid.New()
 	sub := &models.Subscription{

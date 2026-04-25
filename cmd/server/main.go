@@ -3,17 +3,24 @@ package main
 import (
 	"log"
 	"net/http"
+	"user-subscriptions-service/docs"
 	"user-subscriptions-service/internal/config"
 	"user-subscriptions-service/internal/handlers"
 	"user-subscriptions-service/internal/logger"
 	"user-subscriptions-service/internal/repository"
 
 	"github.com/gin-gonic/gin"
+	swaggerFiles "github.com/swaggo/files"
+	ginSwagger "github.com/swaggo/gin-swagger"
 	"go.uber.org/zap"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 )
 
+// @title User Subscriptions Service API
+// @version 1.0
+// @description REST service for aggregating user subscription data
+// @BasePath /api/v1
 func main() {
 	cfg, err := config.GetConfig()
 	if err != nil {
@@ -37,8 +44,11 @@ func main() {
 	repo := repository.NewSubscriptionRepository(db)
 	h := handlers.NewHandler(repo)
 
+	docs.SwaggerInfo.BasePath = "/api/v1"
+
 	router := gin.Default()
 	router.GET("/health", healthHandler)
+	router.GET("/swagger/*any", ginSwagger.WrapHandler(swaggerFiles.Handler))
 
 	api := router.Group("/api/v1")
 	{
