@@ -26,9 +26,13 @@ func (h *Handler) CreateSubscription(c *gin.Context) {
 		return
 	}
 
+	if err := validateEndDate(req.StartDate, req.EndDate); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
 	sub := req.toModel()
-	ctx := c.Request.Context()
-	if err := h.repo.Create(ctx, sub); err != nil {
+	if err := h.repo.Create(c.Request.Context(), sub); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
@@ -57,6 +61,22 @@ func (h *Handler) GetSubscriptionByID(c *gin.Context) {
 	c.JSON(http.StatusOK, sub)
 }
 
+func (h *Handler) GetSubscriptions(c *gin.Context) {
+	userID := c.Query("user_id")
+	if userID == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "user_id required"})
+		return
+	}
+
+	subs, err := h.repo.GetByUserID(c.Request.Context(), userID)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, subs)
+}
+
 func (h *Handler) UpdateSubscription(c *gin.Context) {
 	var params SubscriptionIDParams
 	if err := c.ShouldBindUri(&params); err != nil {
@@ -70,14 +90,16 @@ func (h *Handler) UpdateSubscription(c *gin.Context) {
 		return
 	}
 
-	id := uuid.MustParse(params.ID)
-	userID := uuid.MustParse(req.UserID)
+	if err := validateEndDate(req.StartDate, req.EndDate); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
 
 	sub := &models.Subscription{
-		ID:          id,
+		ID:          uuid.MustParse(params.ID),
 		ServiceName: req.ServiceName,
 		Price:       req.Price,
-		UserID:      userID,
+		UserID:      uuid.MustParse(req.UserID),
 		StartDate:   req.StartDate,
 		EndDate:     req.EndDate,
 	}
@@ -91,7 +113,13 @@ func (h *Handler) UpdateSubscription(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, sub)
+	updated, err := h.repo.GetByID(c.Request.Context(), sub.ID)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, updated)
 }
 
 func (h *Handler) DeleteSubscription(c *gin.Context) {
@@ -114,23 +142,6 @@ func (h *Handler) DeleteSubscription(c *gin.Context) {
 	c.Status(http.StatusNoContent)
 }
 
-func (h *Handler) GetSubscriptions(c *gin.Context) {
-	userID := c.Query("user_id")
-	if userID == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "user_id required"})
-		return
-	}
-
-	ctx := c.Request.Context()
-	subs, err := h.repo.GetByUserID(ctx, userID)
-	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
-		return
-	}
-
-	c.JSON(http.StatusOK, subs)
-}
-
 func (h *Handler) SumByPeriod(c *gin.Context) {
 	userID := c.Query("user_id")
 	startDate := c.Query("start_date")
@@ -141,8 +152,17 @@ func (h *Handler) SumByPeriod(c *gin.Context) {
 		return
 	}
 
-	ctx := c.Request.Context()
-	sum, err := h.repo.SumByPeriod(ctx, userID, startDate, endDate)
+	var endPtr *string
+	if endDate != "" {
+		endPtr = &endDate
+	}
+
+	if err := validateEndDate(startDate, endPtr); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	sum, err := h.repo.SumByPeriod(c.Request.Context(), userID, startDate, endDate)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return

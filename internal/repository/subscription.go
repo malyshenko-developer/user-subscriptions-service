@@ -48,9 +48,14 @@ func (sr *subscriptionRepository) GetByUserID(ctx context.Context, userID string
 }
 
 func (sr *subscriptionRepository) Update(ctx context.Context, sub *models.Subscription) error {
+	var existing models.Subscription
+	err := sr.db.WithContext(ctx).First(&existing, "id = ?", sub.ID).Error
+	if err != nil {
+		return err
+	}
+
 	return sr.db.WithContext(ctx).
-		Model(&models.Subscription{}).
-		Where("id = ?", sub.ID).
+		Model(&existing).
 		Updates(map[string]any{
 			"service_name": sub.ServiceName,
 			"price":        sub.Price,
@@ -61,8 +66,13 @@ func (sr *subscriptionRepository) Update(ctx context.Context, sub *models.Subscr
 }
 
 func (sr *subscriptionRepository) Delete(ctx context.Context, id uuid.UUID) error {
-	return sr.db.WithContext(ctx).
-		Delete(&models.Subscription{}, "id = ?", id).Error
+	var existing models.Subscription
+	err := sr.db.WithContext(ctx).First(&existing, "id = ?", id).Error
+	if err != nil {
+		return err
+	}
+
+	return sr.db.WithContext(ctx).Delete(&existing).Error
 }
 
 func (sr *subscriptionRepository) SumByPeriod(ctx context.Context, userID, startDate, endDate string) (int, error) {
