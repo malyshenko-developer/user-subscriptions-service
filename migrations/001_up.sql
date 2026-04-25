@@ -16,6 +16,3 @@ CREATE TABLE subscriptions (
 CREATE INDEX idx_subscriptions_user_id ON subscriptions(user_id);
 CREATE INDEX idx_subscriptions_service_name ON subscriptions(service_name);
 CREATE INDEX idx_subscriptions_deleted_at ON subscriptions(deleted_at);
-
--- down
-DROP TABLE IF EXISTS subscriptions;
